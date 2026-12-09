@@ -180,13 +180,25 @@ std::wstring widen(const std::string &s) {
     if (n > 1) MultiByteToWideChar(CP_UTF8, 0, s.c_str(), -1, &w[0], n);
     return w;
 }
-// runs a command line without a console window; true: it exited with 0
-bool run_hidden(const std::string &cmd) {
-    std::wstring w = widen(cmd);
+// runs a command line without a console window; true: it exited with 0. home: if not empty, the program's HOME
+// (hactool's title.keys is read from $HOME/.switch), everything else in the environment kept.
+bool run_hidden(const std::string &cmd, const std::string &home = "") {
+    std::wstring w = widen(cmd), env;
+    if (!home.empty()) {
+        if (wchar_t *block = GetEnvironmentStringsW()) {
+            for (const wchar_t *e = block; *e; e += wcslen(e) + 1)
+                if (_wcsnicmp(e, L"HOME=", 5)) env.append(e).push_back(L'\0');
+            FreeEnvironmentStringsW(block);
+        }
+        env.append(L"HOME=" + widen(home)).push_back(L'\0');
+        env.push_back(L'\0');
+    }
     STARTUPINFOW si = {};
     si.cb = sizeof si;
     PROCESS_INFORMATION pi;
-    if (!CreateProcessW(NULL, &w[0], NULL, NULL, FALSE, CREATE_NO_WINDOW, NULL, NULL, &si, &pi)) return false;
+    if (!CreateProcessW(NULL, &w[0], NULL, NULL, FALSE, CREATE_NO_WINDOW | (env.empty() ? 0 : CREATE_UNICODE_ENVIRONMENT),
+                        env.empty() ? NULL : &env[0], NULL, &si, &pi))
+        return false;
     WaitForSingleObject(pi.hProcess, INFINITE);
     DWORD code = 1;
     GetExitCodeProcess(pi.hProcess, &code);
@@ -261,6 +273,31 @@ std::string ticket_key(const std::string &tik) {
         }
     return tk;
 }
+// <home>/.switch/title.keys with each ticket's rights ID (16 bytes at 0x2a0) and title key; false if none was written
+bool write_title_keys(const std::string &home, const std::vector<std::string> &tiks) {
+    std::string lines;
+    for (const std::string &tik : tiks) {
+        std::string tk = ticket_key(tik), rid;
+        if (tk.empty()) continue;
+        if (FILE *t = fopen_u8(tik, L"rb")) {
+            unsigned char r[16];
+            if (!fseek(t, 0x2a0, SEEK_SET) && fread(r, 1, 16, t) == 16) {
+                char hex[33];
+                for (int i = 0; i < 16; i++) snprintf(hex + i * 2, 3, "%02x", r[i]);
+                rid = hex;
+            }
+            fclose(t);
+        }
+        if (!rid.empty()) lines += rid + " = " + tk + "\n";
+    }
+    if (lines.empty()) return false;
+    std::error_code ec;
+    fs::create_directories(u8p(home + "/.switch"), ec);
+    FILE *f = fopen_u8(home + "/.switch/title.keys", L"wb");
+    if (!f) return false;
+    bool ok = fwrite(lines.data(), 1, lines.size(), f) == lines.size();
+    return fclose(f) == 0 && ok;
+}
 bool has_files(const std::string &dir) {
     std::error_code ec;
     return is_folder(dir) && fs::directory_iterator(u8p(dir), ec) != fs::directory_iterator();
@@ -312,11 +349,12 @@ void import_nsp(std::string nsp) {
     import_say("Decrypting and extracting the game (about a minute)...");
     fs::remove_all(u8p(out + "/exefs"), ec);
     fs::remove_all(u8p(out + "/romfs"), ec);
+    std::string base_nca;  // (the base game's program, read again under the update)
     for (const std::string &nca : ncas) {  // (the program is the largest one: the others have no exefs)
         std::string cmd = "\"" + tool + "\" -k \"" + keys + "\"" + (tk.empty() ? "" : " --titlekey=" + tk) + " \"--exefsdir=" + out +
                           "/exefs\" " + (with_upd ? "\"--romfs=" + base_romfs + "\"" : "\"--romfsdir=" + out + "/romfs\"") + " \"" + nca + "\"";
         run_hidden(cmd);
-        if (is_file(out + "/exefs/main")) break;
+        if (is_file(out + "/exefs/main")) { base_nca = nca; break; }
     }
     if (is_file(out + "/exefs/main") && !(with_upd ? is_file(base_romfs) : has_files(out + "/romfs"))) {
         // a program with no RomFS of its own: an update picked as the game file
@@ -338,14 +376,21 @@ void import_nsp(std::string nsp) {
         by_size(uncas);
         fs::remove_all(u8p(out + "/exefs"), ec);
         fs::remove_all(u8p(out + "/romfs"), ec);
+        // The update's RomFS is read through the base game's program NCA (--basenca), not the base RomFS image:
+        // hactool's --baseromfs reads that image at the wrong offsets, so most files came out as garbage and it
+        // stopped partway at tracks/0_7.w3d (2921 of 3015 files: the endless loading screen of issue #3). The two
+        // NCAs have different title keys and hactool's --titlekey would be used for both, so they go in a
+        // title.keys of its own (hactool reads $HOME/.switch/title.keys).
+        bool keyed = write_title_keys(ut, {tik, utik});
+        bool applied = false;
         for (const std::string &nca : uncas) {
-            std::string cmd = "\"" + tool + "\" -k \"" + keys + "\"" + (utk.empty() ? "" : " --titlekey=" + utk) + " \"--baseromfs=" +
-                              base_romfs + "\" \"--exefsdir=" + out + "/exefs\" \"--romfsdir=" + out + "/romfs\" \"" + nca + "\"";
-            run_hidden(cmd);
+            std::string cmd = "\"" + tool + "\" -k \"" + keys + "\"" + (keyed || utk.empty() ? "" : " --titlekey=" + utk) +
+                              " \"--basenca=" + base_nca + "\" \"--exefsdir=" + out + "/exefs\" \"--romfsdir=" + out + "/romfs\" \"" + nca + "\"";
+            applied = run_hidden(cmd, keyed ? ut : "");
             if (is_file(out + "/exefs/main") && has_files(out + "/romfs")) break;
         }
         fs::remove_all(u8p(ut), ec);
-        if (!read || !is_file(out + "/exefs/main") || !has_files(out + "/romfs")) {
+        if (!read || !applied || !is_file(out + "/exefs/main") || !has_files(out + "/romfs")) {
             fs::remove_all(u8p(tmp), ec);
             fs::remove_all(u8p(out + "/exefs"), ec);
             fs::remove_all(u8p(out + "/romfs"), ec);
