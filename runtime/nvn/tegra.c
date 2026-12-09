@@ -24,6 +24,14 @@ void tegra_layout_init(TexLayout *t) {
     uint32_t hb = div_up(t->height, t->fmt->bh);
     t->block_height_log2 = tegra_default_block_height_log2(hb);
     t->block_depth_log2 = t->depth > 1 ? block_depth_for(t->depth) : 0;
+    // 3D textures: a block holds at most 16 GOBs, depth first. The crash smoke and fire sample 3D BC7 volumes
+    // (256x256x64 and others); with the 2D rule (height up to 16 GOBs, depth up to 32) each puff drew square patches
+    // of the wrong slices. (From FAST Fusion, where decoding the game's own data showed this layout.)
+    if (t->depth > 1) {
+        if (t->block_depth_log2 > 4) t->block_depth_log2 = 4;
+        uint32_t room = 4 - t->block_depth_log2;
+        if (t->block_height_log2 > room) t->block_height_log2 = room;
+    }
 }
 
 // Block height shrinks with the level so a block never exceeds the level height.

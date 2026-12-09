@@ -57,7 +57,7 @@
 | ![Overtaking for 6th in the desert city](docs/fast/images/race-desert-3.jpg) | ![A red ship under the gantries](docs/fast/images/race-desert-4.jpg) |
 | ![Orange phase past a boost orb](docs/fast/images/race-desert-5.jpg) | ![Boost arrows in the forest](docs/fast/images/race-forest-1.jpg) |
 | ![Orange phase through the forest](docs/fast/images/race-forest-2.jpg) | ![Under the bridge in the forest](docs/fast/images/race-forest-3.jpg) |
-| ![729 mph in the forest](docs/fast/images/race-forest-4.jpg) | ![Crash in the forest](docs/fast/images/crash-forest.jpg) |
+| ![729 mph in the forest](docs/fast/images/race-forest-4.jpg) | ![Smoke from a crash in the forest](docs/fast/images/crash-forest.jpg) |
 | ![Into the tunnel on the floating islands](docs/fast/images/race-islands-1.jpg) | ![Blue phase speed lines on the floating islands](docs/fast/images/race-islands-2.jpg) |
 | ![Orange boost pads on the floating islands](docs/fast/images/race-islands-3.jpg) | ![Sparks flying past the floating islands](docs/fast/images/race-islands-4.jpg) |
 | ![Above the clouds on the floating islands](docs/fast/images/race-islands-5.jpg) | ![Orange phase on the floating islands](docs/fast/images/race-islands-6.jpg) |
