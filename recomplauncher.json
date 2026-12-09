@@ -16,16 +16,16 @@
     },
     {
       "id": "prod",
-      "label": "Your Switch's prod.keys",
-      "help": "Dumped from your own console. Skip it if Ryujinx, Eden or yuzu on this PC already has your keys: the setup finds them there.",
+      "label": "Your Switch's prod.keys (optional)",
+      "help": "Optional. Dumped from your own console. Skip it if Ryujinx, Eden or yuzu on this PC already has your keys: the setup finds them there.",
       "role": "key",
       "optional": true,
       "formats": [{ "type": "file", "extensions": ["keys"] }]
     },
     {
       "id": "update",
-      "label": "FAST RMX update (.nsp), if you have it",
-      "help": "Your own dump of the game's update (title ID 01009510001CA800). It is applied over the 1.0.0 base game. Skip it to play 1.0.0.",
+      "label": "FAST RMX update (.nsp) (optional)",
+      "help": "Optional. Your own dump of the game's update (title ID 01009510001CA800). It is applied over the 1.0.0 base game. Skip it to play 1.0.0.",
       "role": "update",
       "optional": true,
       "formats": [{ "type": "file", "extensions": ["nsp"], "requires": ["prod"] }]
