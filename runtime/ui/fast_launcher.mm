@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <atomic>
 #include <filesystem>
+#include <fstream>
 #include <mutex>
 #include <thread>
 #include <vector>
@@ -877,7 +878,22 @@ extern "C" int fast_prepare(const char *game, const char *keys, const char *upda
                 set_game_folder(out);
             }
         } else set_game_folder(g);
-    } else g_root = saved, check_game();
+    } else {
+        g_root = saved, check_game();
+        // an update unpacked wrongly by an older version (update_unpack_stale): again, from the files recorded then
+        if (g_game_state == G_BAD && update_unpack_stale(game_version_of(g_root.c_str())) && is_file(g_last_file) && is_file(g_update)) {
+            prepare_say(0.02, "Unpacking the game and its update again");
+            import_nsp(g_last_file);
+            if (g_import_state != IMP_DONE) {
+                printf("wrong-input game %s\n", import_msg().c_str());
+                fflush(stdout);
+                return 2;
+            }
+            std::string out;
+            { std::lock_guard<std::mutex> l(g_import_mu); out = g_import_out; }
+            set_game_folder(out);
+        }
+    }
     if (g_game_state != G_OK) {
         if (game && *game) printf("wrong-input game %s\n", g_game_msg.c_str()), fflush(stdout);
         fprintf(stderr, "[prepare] game files: %s\n", g_game_msg.c_str());

@@ -142,6 +142,19 @@ void game_path_load(std::string *game, std::string *keys) {
     fclose(f);
 }
 
+// The marker setup leaves in the folder it unpacked into: "2" from v0.2.9 on. Up to v0.2.8 an update was applied
+// with hactool's --baseromfs, which damaged most files and stopped partway (issue #3), and those folders have no
+// marker. A folder of the update unpacked by such a version (an update recorded, the updated program, no marker) is
+// unpacked again from the same files. An updated game the player extracted themselves (no update recorded) is not.
+const char *const UNPACK_MARKER = "/unpacked.txt";
+bool update_unpack_stale(const GameVersion *gv) {
+    if (g_update.empty() || !gv || strcmp(gv->key, "fast_other")) return false;
+    int v = 0;
+    std::ifstream f(u8p(g_root + UNPACK_MARKER));
+    if (!(f >> v)) v = 0;
+    return v < 2;
+}
+
 void check_game() {
     g_code_ready = false;
     bool m = is_file(g_root + "/exefs/main"), r = is_folder(g_root + "/romfs");
@@ -149,6 +162,11 @@ void check_game() {
     if (!m || !r) { g_game_state = G_BAD; g_game_msg = "Incomplete (exefs/main or romfs missing)"; return; }
     const GameVersion *gv = game_version_of(g_root.c_str());
     if (!gv || strncmp(gv->key, "fast_", 5)) { g_game_state = G_WRONG; g_game_msg = "Not FAST RMX"; return; }
+    if (update_unpack_stale(gv)) {  // (game_files_poll unpacks it again)
+        g_game_state = G_BAD;
+        g_game_msg = "The update was unpacked wrongly by an older version: it needs unpacking again";
+        return;
+    }
     g_game_state = G_OK;
     g_game_msg = std::string("Verified - ") + gv->label;
     code_check();
@@ -405,6 +423,7 @@ void import_nsp(std::string nsp) {
         g_import_state = IMP_FAILED;
         return;
     }
+    if (FILE *m = fopen_u8(out + UNPACK_MARKER, L"wb")) fputs("2\n", m), fclose(m);  // (update_unpack_stale)
     { std::lock_guard<std::mutex> l(g_import_mu); g_import_out = out; g_import_msg = "Done"; }
     g_import_state = IMP_DONE;
 }
@@ -438,6 +457,14 @@ void game_files_poll() {
             g_keys = slashes(pick); game_path_save(); g_import_state = IMP_IDLE; import_say("");
             if (!g_last_file.empty()) import_start(g_last_file);
         }
+    }
+    // An update unpacked wrongly by an older version (update_unpack_stale): once, from the game and update files
+    // recorded at the time, or the player is asked to add them again if they have moved.
+    static bool restaled;
+    if (!restaled && g_game_state == G_BAD && g_import_state == IMP_IDLE && update_unpack_stale(game_version_of(g_root.c_str()))) {
+        restaled = true;
+        if (!g_last_file.empty() && is_file(g_last_file) && is_file(g_update)) import_start(g_last_file);
+        else g_game_msg = "The update was unpacked wrongly by an older version: select your game file and add the update again";
     }
     static int was_building;
     int bs = g_build_state;
