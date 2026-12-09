@@ -32,8 +32,7 @@
     }
   ],
   "start": {
-    "program": ["FAST RMX.exe"],
-    "args": ["--direct"]
+    "program": ["FAST RMX.exe"]
   },
   "prepare": {
     "program": ["FAST RMX.exe"],
