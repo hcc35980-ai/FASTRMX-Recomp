@@ -69,7 +69,6 @@
 |---|---|
 | ![Title screen](docs/fast/images/launcher-play.png) | ![First-time setup: two steps with a progress bar](docs/fast/images/launcher-setup.png) |
 | ![Settings: Game (game files, how to play, auto accelerate, unlock everything)](docs/fast/images/launcher-game.png) | ![Settings: Display](docs/fast/images/launcher-display.png) |
-| ![Settings: Controls](docs/fast/images/launcher-controls.png) | |
 
 ## Quick start
 
