@@ -43,14 +43,33 @@
 - Xbox, PlayStation and Switch controllers, with rumble, plus keyboard controls you can rebind
 - A/B and X/Y swapped to the Xbox-style layout by default (can be turned off)
 - One program: a title screen with PLAY, SETTINGS and QUIT that also sets the game up the first time
-- An "Unlock everything" button for leagues, cups, tracks and vehicles
+- An "Unlock everything" button for leagues, cups, tracks and vehicles, and Auto accelerate (Off / Semi / Full),
+  both under SETTINGS > GAME
 - An in-game menu (F1 or Esc) for settings while you play
+
+## Screenshots
+
+### In the game
+
+| | |
+|---|---|
+| ![Boosting through the desert city](docs/fast/images/race-desert-1.jpg) | ![Orange phase in the desert city](docs/fast/images/race-desert-2.jpg) |
+| ![Overtaking for 6th in the desert city](docs/fast/images/race-desert-3.jpg) | ![A red ship under the gantries](docs/fast/images/race-desert-4.jpg) |
+| ![Orange phase past a boost orb](docs/fast/images/race-desert-5.jpg) | ![Boost arrows in the forest](docs/fast/images/race-forest-1.jpg) |
+| ![Orange phase through the forest](docs/fast/images/race-forest-2.jpg) | ![Under the bridge in the forest](docs/fast/images/race-forest-3.jpg) |
+| ![729 mph in the forest](docs/fast/images/race-forest-4.jpg) | ![Crash in the forest](docs/fast/images/crash-forest.jpg) |
+| ![Into the tunnel on the floating islands](docs/fast/images/race-islands-1.jpg) | ![Blue phase speed lines on the floating islands](docs/fast/images/race-islands-2.jpg) |
+| ![Orange boost pads on the floating islands](docs/fast/images/race-islands-3.jpg) | ![Sparks flying past the floating islands](docs/fast/images/race-islands-4.jpg) |
+| ![Above the clouds on the floating islands](docs/fast/images/race-islands-5.jpg) | ![Orange phase on the floating islands](docs/fast/images/race-islands-6.jpg) |
+| ![Split screen](docs/fast/images/splitscreen.jpg) | ![Vehicle select](docs/fast/images/vehicles.jpg) |
+
+### Launcher and settings
 
 | | |
 |---|---|
 | ![Title screen](docs/fast/images/launcher-play.png) | ![First-time setup: two steps with a progress bar](docs/fast/images/launcher-setup.png) |
-| ![Settings: Display](docs/fast/images/launcher-display.png) | ![Settings: Controls](docs/fast/images/launcher-controls.png) |
-| ![Split screen](docs/fast/images/splitscreen.jpg) | ![Vehicle select](docs/fast/images/vehicles.jpg) |
+| ![Settings: Game (game files, how to play, auto accelerate, unlock everything)](docs/fast/images/launcher-game.png) | ![Settings: Display](docs/fast/images/launcher-display.png) |
+| ![Settings: Controls](docs/fast/images/launcher-controls.png) | |
 
 ## Quick start
 

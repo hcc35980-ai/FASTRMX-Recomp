@@ -532,6 +532,7 @@ void reset_page(int page, SDL_Window *win) {
         // fallthrough (resolution, anti-aliasing and the overlay are on the Display page too)
     case P_PLAY:
         res_set(0), ups_set(0);
+        g_settings.auto_accel = d->auto_accel;
         g_settings.antialias = d->antialias, g_settings.motion_blur = d->motion_blur, g_settings.show_fps = d->show_fps, g_settings.fps_corner = d->fps_corner, g_settings.fps_advanced = d->fps_advanced;
         break;
     case P_GENERAL:
@@ -539,7 +540,7 @@ void reset_page(int page, SDL_Window *win) {
         g_settings.shader_prep = d->shader_prep, g_settings.shader_wait = d->shader_wait;
         break;
     case P_CONTROLS:
-        g_settings.rumble = d->rumble, g_settings.rumble_strength = d->rumble_strength, g_settings.face_by_label = d->face_by_label, g_settings.face_swap_xy = d->face_swap_xy, g_settings.bg_input = d->bg_input, g_settings.auto_accel = d->auto_accel;
+        g_settings.rumble = d->rumble, g_settings.rumble_strength = d->rumble_strength, g_settings.face_by_label = d->face_by_label, g_settings.face_swap_xy = d->face_swap_xy, g_settings.bg_input = d->bg_input;
         bind_reset(BIND_DEV_KEY), bind_reset(BIND_DEV_PAD);
         break;
     default: break;
@@ -588,6 +589,21 @@ void page_play(SDL_Window *win, float x0, float y0, float w, float h) {
     info_row("Lean / Phase switch", "Q E  /  L    (L R / X)");
     info_row("In-game menu", "F1 or Esc");
     info_row("Version", fast_version());
+    section("GAMEPLAY");
+    {   static const char *const aa[] = {"Off", "Semi", "Full"};
+        int a = g_settings.auto_accel;
+        if (combo("Auto accelerate", "Off: as normal. Semi: hold Accelerate for 5 seconds and it stays on until you Brake, press Accelerate again, or the race ends. Full: your ship always accelerates in a race, so you can focus on steering, boosting and phase shifting.", &a, aa, 3))
+            g_settings.auto_accel = a;
+    }
+    section("GAME PROGRESS");
+    static bool ask_unlock;
+    static int unlocked = 2;  // (2: not pressed yet)
+    static const char *const said[] = {"Could not write the save file.", "Start the game once first, so it makes a save.", "Everything was already unlocked.", "Done: every league, cup, track and vehicle is unlocked."};
+    if (button_row("Unlock everything", unlocked != 2 ? said[unlocked + 2] : "Opens all three leagues, every cup and track, and all 15 vehicles in your save. Your times and trophies stay. Cannot be undone from here.",
+                   ask_unlock ? "Click again to confirm" : "Unlock all")) {
+        if (ask_unlock) unlocked = fast_unlock_all();
+        ask_unlock = !ask_unlock;
+    }
     ImGui::EndChild();
 }
 
@@ -627,11 +643,6 @@ void page_settings(int page, SDL_Window *win, float x0, float y0, float w, float
         i = g_settings.rumble_strength <= 25 ? 0 : g_settings.rumble_strength <= 50 ? 1 : g_settings.rumble_strength <= 75 ? 2 : 3;
         if (combo("Vibration strength", "How strong the rumble is.", &i, str, 4)) g_settings.rumble_strength = (i + 1) * 25;
         toggle("Background input", "The controller keeps working while the window is not in front.", &g_settings.bg_input);
-        {   static const char *const aa[] = {"Off", "Semi", "Full"};
-            int a = g_settings.auto_accel;
-            if (combo("Auto accelerate", "Off: as normal. Semi: hold Accelerate for 5 seconds and it stays on until you Brake, press Accelerate again, or the race ends. Full: your ship always accelerates in a race, so you can focus on steering, boosting and phase shifting.", &a, aa, 3))
-                g_settings.auto_accel = a;
-        }
         section("BINDINGS");
         if (button_row("Keyboard", "Put every key back to its default.", "Reset keys")) bind_reset(BIND_DEV_KEY);
         if (button_row("Controller", "Put every controller button back to its default.", "Reset buttons")) {
@@ -776,15 +787,6 @@ void page_settings(int page, SDL_Window *win, float x0, float y0, float w, float
             ask_cache = !ask_cache;
         }
         if (button_row("Cache folder", "Where compiled shaders are kept.", "Open")) open_folder(cache_dir());
-        section("GAME PROGRESS");
-        static bool ask_unlock;
-        static int unlocked = 2;  // (2: not pressed yet)
-        static const char *const said[] = {"Could not write the save file.", "Start the game once first, so it makes a save.", "Everything was already unlocked.", "Done: every league, cup, track and vehicle is unlocked."};
-        if (button_row("Unlock everything", unlocked != 2 ? said[unlocked + 2] : "Opens all three leagues, every cup and track, and all 15 vehicles in your save. Your times and trophies stay. Cannot be undone from here.",
-                       ask_unlock ? "Click again to confirm" : "Unlock all")) {
-            if (ask_unlock) unlocked = fast_unlock_all();
-            ask_unlock = !ask_unlock;
-        }
         break;
     }
     }
