@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <a href="https://recomplauncher.com"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
+  <a href="https://recomplauncher.com/game/fastrmx-recomp"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
 </p>
 
 ![A race in FAST RMX Recomp](docs/fast/images/race.jpg)
@@ -132,7 +132,7 @@ Only the base game 1.0.0 is supported at the moment. Updates and other versions 
 
 ## RecompLauncher
 
-The release carries a `recomplauncher.json`, so [RecompLauncher](https://recomplauncher.com) can install the game,
+The release carries a `recomplauncher.json`, so [RecompLauncher](https://recomplauncher.com/game/fastrmx-recomp) can install the game,
 ask for your dump, run the one-time build and show the main settings. Under RecompLauncher all data goes to its
 `recompdata` folder. This has been checked against the published guide, but not yet run inside RecompLauncher itself.
 
