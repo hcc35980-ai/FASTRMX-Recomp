@@ -36,6 +36,7 @@ extern "C" {
 #include "game_addresses.h"
 #include "paths.h"
 #include "settings.h"
+#include "nvn/output_scale.h"
 void ui_window_init(void);
 extern bool g_window_remember_hold;  // runtime/ui/menu.mm
 SDL_Window *ui_window(void);
@@ -64,6 +65,7 @@ std::string g_root;
 long long g_cache_bytes = -1;
 const int k_win_dims[7][2] = {{1280, 720}, {1600, 900}, {1920, 1080}, {2560, 1440}, {3200, 1800}, {3840, 2160}, {5120, 2880}};
 std::string g_display = "Unknown";  // this PC's display, e.g. "1920 x 1080, 60 Hz"
+int g_disp_w, g_disp_h;  // (its size in pixels: the Display page's picture advice)
 
 // The display this PC has: shown on the Display page, and the default for the game's window (the largest listed size
 // that still fits inside it) until the player picks one. Fullscreen (the default) uses the whole display as it is.
@@ -73,6 +75,7 @@ void display_defaults(SDL_Window *win) {
     char b[64];
     snprintf(b, sizeof b, "%d x %d, %d Hz", m->w, m->h, (int)(m->refresh_rate + 0.5f));
     g_display = b;
+    g_disp_w = m->w, g_disp_h = m->h;
     if (g_settings.game_w > 0 && g_settings.game_h > 0) return;
     int k = 0;
     for (int i = 1; i < 7; i++) if (k_win_dims[i][0] < m->w && k_win_dims[i][1] < m->h) k = i;
@@ -468,11 +471,29 @@ const char *const k_res[] = {"Auto", "100% (native or display)", "75%", "50%", "
 const char *const k_ups[] = {"Auto", "Bilinear", "AMD FSR 1"};
 const char *const k_overlay[] = {"Off", "Frame rate", "Full performance info"};
 
-void rows_resolution() {
-    int i = res_get();
-    if (combo("Internal resolution", "The size the game is rendered at. 100% is at least the game's native 1080p; lower is faster and softer.", &i, k_res, 6)) res_set(i);
-    i = ups_get();
-    if (combo("Upscaler", "How a lower internal resolution is scaled to the window. FSR 1 is sharper than bilinear.", &i, k_ups, 3)) ups_set(i);
+static bool g_disp_adv = getenv("LARECOMP_LAUNCHER_ADV") != NULL;  // Settings > Display: the ADVANCED rows shown (=1: test shots)
+// The Display page's one-line advice (as FAST Fusion's, user 2026-12-10): the size races are drawn at against the size
+// shown, worked out from the settings as output_scale.c does (the game's 3D view is 1920 x 1080 times the render
+// scale). Full size: no upscaling happens. Smaller: FSR is the one to keep. A window larger than the display: say so.
+static void picture_advice(char *b, size_t n, bool *warn) {
+    *warn = false;
+    if (g_disp_w <= 0 || g_disp_h <= 0) { snprintf(b, n, "-"); return; }
+    int tw = g_disp_w, th = g_disp_h;
+    if (!g_settings.fullscreen && g_settings.game_w > 0) {
+        if (g_settings.game_w > g_disp_w || g_settings.game_h > g_disp_h) {
+            *warn = true;
+            snprintf(b, n, "Resolution is bigger than your display: pick %d x %d or less", g_disp_w, g_disp_h);
+            return;
+        }
+        tw = g_settings.game_w, th = g_settings.game_h;
+    }
+    double sx, sy;
+    output_scale_estimate(tw, th, false, &sx, &sy);
+    int rw = (int)(1920 * sx + 0.5), rh = (int)(1080 * sy + 0.5);
+    if (rh >= th - 2)
+        snprintf(b, n, rh > th + 2 ? "Races drawn above %d x %d and scaled down: sharpest, heavier" : "Races drawn at full %d x %d: no upscaling needed", tw, th);
+    else if (ups_get() == 1) *warn = true, snprintf(b, n, "Races drawn at %d x %d, upscaled: AMD FSR is sharper than Bilinear", rw, rh);
+    else snprintf(b, n, "Races drawn at %d x %d, upscaled to %d x %d by FSR", rw, rh, tw, th);
 }
 void rows_overlay() {
     int i = overlay_get();
@@ -616,21 +637,27 @@ void page_settings(int page, SDL_Window *win, float x0, float y0, float w, float
     int i;
     switch (page) {
     case P_DISPLAY: {
+        // The everyday rows; the rest under ADVANCED, folded away until asked for (user 2026-12-10, as FAST Fusion's)
         section("SCREEN");
-        row_fullscreen(win);
         // the game's window, from PLAY on (this launcher keeps its own size); not past the screen's
         static const char *const sizes[] = {"1280 x 720", "1600 x 900", "1920 x 1080", "2560 x 1440", "3200 x 1800", "3840 x 2160 (4K)", "5120 x 2880 (5K)"};
         const int (*dims)[2] = k_win_dims;
         info_row("Your display", g_display.c_str());
         i = 0;
         for (int k = 0; k < 7; k++) if (dims[k][0] == g_settings.game_w && dims[k][1] == g_settings.game_h) i = k;
-        if (combo("Game window size", "The size of the game's window when Fullscreen is off. A size larger than your screen is fitted to it.", &i, sizes, 7))
+        if (combo("Resolution", "The game's size when it plays in a window (Fullscreen off, under Advanced). Fullscreen uses your display's own.", &i, sizes, 7))
             g_settings.game_w = dims[i][0], g_settings.game_h = dims[i][1], g_settings.window_w = dims[i][0], g_settings.window_h = dims[i][1];
-        toggle("Remember window size", "Open the window at the size it had when you last closed it.", &g_settings.remember_window);
-        toggle("Pause in background", "The game stops while its window is not in front.", &g_settings.pause_unfocused);
         info_row("Frame rate", "Locked to 60 fps");
         section("OVERLAY");
         rows_overlay();
+        if (button_row("Advanced", "Fullscreen, window behaviour and the internal resolution.", g_disp_adv ? "Hide" : "Show"))
+            g_disp_adv = !g_disp_adv;
+        if (g_disp_adv) {
+            section("ADVANCED");
+            row_fullscreen(win);
+            toggle("Remember window size", "Open the window at the size it had when you last closed it.", &g_settings.remember_window);
+            toggle("Pause in background", "The game stops while its window is not in front.", &g_settings.pause_unfocused);
+        }
         break;
     }
     case P_CONTROLS: {
@@ -673,11 +700,24 @@ void page_settings(int page, SDL_Window *win, float x0, float y0, float w, float
     switch (page) {
     case P_DISPLAY: {
         section("GRAPHICS");
-        rows_resolution();
+        {
+            char adv[160];
+            bool warn;
+            picture_advice(adv, sizeof adv, &warn);
+            info_row("Picture", adv, warn ? C_ACC : C_TEXT);
+        }
+        i = ups_get();
+        if (combo("Upscaler", "How the game's picture is scaled to the window when it is drawn smaller. FSR 1 is sharper than bilinear.", &i, k_ups, 3)) ups_set(i);
+        // (anti-aliasing stays a choice here, unlike FAST Fusion's: FSR 1 doesn't smooth edges, there's no FSR 4)
         static const char *const aa[] = {"Off", "SMAA"};
         i = g_settings.antialias == AA_SMAA;
         if (combo("Anti-aliasing", "SMAA smooths jagged edges for a small GPU cost.", &i, aa, 2)) g_settings.antialias = i ? AA_SMAA : AA_OFF;
         toggle("Motion blur", "The game's blur while you move. It is drawn at half resolution, so turn it off for a sharper picture at speed.", &g_settings.motion_blur);
+        if (g_disp_adv) {
+            section("ADVANCED");
+            i = res_get();
+            if (combo("Internal resolution", "The size the game is rendered at. 100% is at least the game's native 1080p; lower is faster and softer.", &i, k_res, 6)) res_set(i);
+        }
         break;
     }
     case P_CONTROLS: {

@@ -49,6 +49,7 @@ Settings g_settings = {
     .aspect = ASPECT_UNLOCKED,
     .dyn_min = 540,
     .fullscreen = true,  // (FAST RMX: the game fills the display by default, user 2026-12-08)
+    .remember_window = true,  // (user 2026-12-10, as FAST Fusion's: on, its row under Advanced)
     .face_by_label = true,
     .face_swap_xy = true,
     .volume = 1.0f,
