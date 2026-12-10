@@ -21,6 +21,7 @@
 #include <string.h>
 
 #include "../hle.h"
+#include "../game_addresses.h"
 #include "../settings.h"
 #include "output_scale.h"
 #include "pace.h"
@@ -1098,7 +1099,11 @@ double output_scale_dynamic_hold_fps(void) { return g_hold_dt > 0 ? 1000 / g_hol
 // up, at four times the AO's cost (a sixteenth of a 4K frame's pixels) - and never below the Switch's size. The
 // shaders are told the real pixel grid (maxwell/translate.c ao_grid_fix). By the allocation scale `al`, which Dynamic
 // resolution keeps (no reallocation at its steps). LARECOMP_AO_SCALE=<n> (test): n times the Switch's size.
+// Link's Awakening only: the rule picks its targets by format (any R8 16:9 one), and FAST RMX draws its scene's shadows
+// through an R8 16:9 target too. Kept at the Switch's size under a scaled frame, its shadows landed shifted and cut
+// off: hard-edged blue patches and dark streaks over Sunahara Desert above 1x. Its targets go with the frame.
 float output_scale_ao(float al) {
+    if (!game_is_las()) return 0;
     static int mode = -1;  // (-1: unread, 0: the setting, 1: scaled with the frame, 2: LARECOMP_AO_SCALE)
     static float test;
     if (mode < 0) {
