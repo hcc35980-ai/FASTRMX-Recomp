@@ -52,6 +52,7 @@ bool game_version_select(const char *game_dir, char *why, size_t why_size);
 const GameVersion *game_version(void);
 // Whether the selected game is Link's Awakening: its feature hooks read GA() addresses (all 0 for another game).
 bool game_is_las(void);
+bool game_is_fast(void);  // FAST RMX (any version)
 // The bytes of all the game's RomFS files in version v, summed (0: unknown). A copy with every file there but another
 // total has a damaged or changed file (issue #391). Only the totals ship.
 uint64_t game_romfs_bytes(const GameVersion *v);

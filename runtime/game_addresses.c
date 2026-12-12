@@ -160,6 +160,7 @@ bool game_version_select(const char *game_dir, char *why, size_t why_size) {
 const GameVersion *game_version(void) { return g_version; }
 // Link's Awakening (a table with real addresses), not another game this fork runs (FAST RMX: fast_v0)
 bool game_is_las(void) { return g_version && strncmp(g_version->key, "fast_", 5) != 0; }
+bool game_is_fast(void) { return g_version && strncmp(g_version->key, "fast_", 5) == 0; }
 
 uint64_t game_romfs_bytes(const GameVersion *v) {
     if (!v) return 0;

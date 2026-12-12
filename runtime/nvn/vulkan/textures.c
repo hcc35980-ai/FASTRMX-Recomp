@@ -231,6 +231,16 @@ static bool tex_scalable(const NvnTexture *t) {
 }
 // The scale a scalable texture is allocated and drawn at: the ambient occlusion's own, else the frame's
 // (the AO: uniform, by the height's)
+// Wide window (FAST RMX): a draw into a screen-shaped target that is wider than 16:9 gets its clip x squeezed
+// (ShaderKey.uw_q): 250 x (16:9 / the target's shape); 0: none (Link's Awakening, 16:9, a shadow map, not scalable).
+uint8_t vk_uw_squeeze(const NvnTexture *rt) {
+    extern bool game_is_fast(void);
+    extern bool widescreen_allowed(void);
+    if (!rt || !game_is_fast() || !widescreen_allowed() || g_al_x <= g_al_y * 1.005f) return 0;
+    if (tex_shadow(rt) || !tex_scalable(rt)) return 0;
+    int q = (int)lroundf(250.0f * g_al_y / g_al_x);
+    return (uint8_t)(q < 1 ? 1 : q > 249 ? 249 : q);
+}
 static float tex_alloc_x(const TexBackend *b) { if (b->shadow) return output_scale_shadow(); return b->ao ? output_scale_ao(g_al_y) : g_al_x; }
 static float tex_alloc_y(const TexBackend *b) { if (b->shadow) return output_scale_shadow(); return b->ao ? output_scale_ao(g_al_y) : g_al_y; }
 
